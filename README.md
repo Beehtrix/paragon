@@ -34,9 +34,9 @@ tests:
 
 Run in CI/CD:
 ```bash
-$ paragon run tests.yaml
-✓ Generate invoice JSON (2 assertions passed)
-PASS: 1/1 tests
+$ java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar -f tests.yaml
+✓ Generate invoice JSON  (2/2 assertions)
+✓ ALL TESTS PASSED
 Exit code: 0
 ```
 
@@ -59,20 +59,33 @@ mvn clean package
 ### Run Tests
 
 ```bash
-# Run all tests (106 tests: 99 unit + 7 integration)
+# Run all 123 tests (unit + integration)
 mvn clean test
 
 # View code coverage report
 open target/site/jacoco/index.html
 ```
 
-**Test Status:** ✅ 106/106 tests passing
-
 ### Run
 
 ```bash
-java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar run tests.yaml
+# Runs sample-tests/invoice-generation.yaml by default
+java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar
+
+# Run a specific test file
+java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar -f tests.yaml
 ```
+
+### CLI Options
+
+| Option | Description |
+|---|---|
+| `-f`, `--file` | Path to the YAML test file (default: `sample-tests/invoice-generation.yaml`) |
+| `-p`, `--provider` | Override the provider in the file: `mock`, `openai`, `anthropic` |
+| `-k`, `--api-key` | API key for a real provider |
+| `-c`, `--cache` | Cache responses so repeated prompts are not sent again |
+
+The process exits with code `0` when all tests pass and `1` when any test fails, so CI pipelines can block a release automatically.
 
 ---
 
@@ -103,19 +116,12 @@ tests:
 ### 2. Run tests
 
 ```bash
-java -jar paragon-cli-0.1.0-jar-with-dependencies.jar run tests.yaml
+java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar -f tests.yaml
 ```
 
 ### 3. View results
 
-```
-Test Results:
-✓ Test JSON generation (3/3 assertions passed)
-✓ Test text generation (1/1 assertions passed)
-
-PASS: 2/2 tests passed
-Exit code: 0
-```
+Each test shows its assertions and a progress bar, followed by a summary panel with totals, an overall pass rate and the exit code.
 
 ---
 
@@ -123,13 +129,40 @@ Exit code: 0
 
 Paragon supports the following assertion types:
 
-| Assertion | Description | Example |
+| Type | Description | Parameter |
 |---|---|---|
-| `equals` | Exact string match | `equals: "expected output"` |
-| `contains` | Substring check | `contains: "json"` |
-| `regex` | Regex pattern match | `regex: "^[A-Z]"` |
-| `isValidJson` | Validates JSON structure | `isValidJson: true` |
-| `jsonSchema` | Validates against JSON schema | `jsonSchema: "schema.json"` |
+| `equals` | Exact string match | `value` |
+| `contains` | Substring check | `value` |
+| `regex` | Regular expression match | `value` |
+| `isValidJson` | Output is valid JSON | none |
+| `jsonSchema` | Output matches a JSON Schema | `schema` |
+
+Example:
+
+```yaml
+assertions:
+  - type: contains
+    value: "total"
+  - type: regex
+    value: "\\d{4}-\\d{2}-\\d{2}"
+  - type: isValidJson
+```
+
+---
+
+## Providers
+
+| Provider | Description | Needs API key |
+|---|---|---|
+| `mock` | Deterministic local responses, free and repeatable | No |
+| `openai` | OpenAI Chat Completions API (default model `gpt-3.5-turbo`) | Yes |
+| `anthropic` | Anthropic Messages API (Claude models) | Yes |
+
+Set the provider in the YAML file (`provider: openai`) or override it with `-p`. Pass the key with `-k`:
+
+```bash
+java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar -f tests.yaml -p openai -k "$OPENAI_API_KEY"
+```
 
 ---
 
@@ -159,9 +192,9 @@ Paragon is licensed under the [Apache License 2.0](LICENSE).
 
 ## Roadmap
 
-- **v0.1.0** (Current): CLI, YAML tests, mock provider, 5 assertion types, CI integration
-- **v0.2.0** (Planned): Real LLM providers (OpenAI, Anthropic), advanced assertions
-- **v0.3.0+** (Future): React dashboard, GraalVM native binary, GitHub Action marketplace
+- **v0.1.0** (Current): CLI, YAML tests, 5 assertion types, mock/OpenAI/Anthropic providers, response caching, CI integration
+- **v0.2.0** (Planned): More providers, more assertion types, higher test coverage
+- **v0.3.0+** (Future): Web dashboard, test history, Docker image, Maven Central release
 
 ---
 

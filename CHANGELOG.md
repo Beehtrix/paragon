@@ -7,73 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- Initial project setup and repository infrastructure
-- Core domain models (TestSuite, TestCase, Assertion)
-- YAML test format support
-- Mock LLM provider with deterministic responses
-- Assertion implementations: equals, contains, regex, isValidJson, jsonSchema
-- Console and JUnit-XML reporters
-- CLI tool with Picocli framework
-- GitHub Actions CI/CD pipeline
-- Comprehensive documentation (README, CONTRIBUTING, CODE_OF_CONDUCT)
-- Unit tests and integration tests (~70% coverage)
-
 ### Changed
-- N/A
+- Docs: README and CHANGELOG updated to match current CLI options and features
 
-### Fixed
-- N/A
-
-### Removed
-- N/A
-
-## [0.1.0] - 2026-12-31
+## [0.1.0] - 2026-11-30
 
 ### Added
-- **Initial release:** Paragon v0.1.0
-- CLI tool for running prompt regression tests
+- CLI tool for running prompt regression tests (`-f`, `-p`, `-k`, `-c` options)
 - YAML-based test suite format
-- Mock LLM provider (deterministic, free)
-- 5 core assertion types:
+- Core domain models: `TestSuite`, `TestCase`, `Assertion`
+- 5 assertion types:
   - `equals` — exact string match
   - `contains` — substring check
-  - `regex` — regex pattern matching
+  - `regex` — regular expression match
   - `isValidJson` — JSON validation
-  - `jsonSchema` — JSON schema validation
-- Console reporter (human-readable output)
-- JUnit-XML reporter (CI/CD integration)
-- Exit-code contract (non-zero on failure)
-- Maven Central distribution
-- Full Apache 2.0 license and governance files
-- GitHub Actions CI/CD automation
+  - `jsonSchema` — JSON Schema validation
+- LLM providers:
+  - Mock provider (deterministic, free)
+  - OpenAI provider (Chat Completions API)
+  - Anthropic provider (Messages API)
+- Response caching (`CachedLlmProvider`, Guava Cache)
+- `ProviderFactory` for selecting providers by name
+- Console reporter with boxed panels, progress bars and summary
+- JUnit-XML reporter for CI tools
+- Exit-code contract: `0` on success, `1` on any failure
+- 123 automated tests (unit and end-to-end integration)
+- JaCoCo coverage report with a custom theme
+- GitHub Actions CI pipeline
+- Issue and pull request templates
+- Apache 2.0 licence, README, CONTRIBUTING, CODE_OF_CONDUCT
 
-### Documentation
-- README with problem statement, installation, quick start
-- CONTRIBUTING.md with development workflow
-- CODE_OF_CONDUCT.md (Contributor Covenant)
-- Comprehensive Javadoc for core classes
+### Known Limitations
+- Instruction coverage is about 40%; the CLI entry point and console output are lightly tested
+- Real providers require an API key and network access
 
 ---
 
 ## Future Roadmap
 
 ### [0.2.0] - Planned
-- Real LLM providers: OpenAI, Anthropic, Google
-- Environment variable support for API keys
-- Advanced assertions: semantic similarity, LLM-as-judge
-- Test result caching for performance
-- Logging and debug modes
+- More providers (Google, Cohere, local models)
+- More assertion types
+- Higher test coverage
+- Environment-variable support for API keys
 
 ### [0.3.0] - Planned
-- React dashboard for test visualization
+- Web dashboard for test results
 - Test run history and trends
-- GitHub Action marketplace release
-- GraalVM native binary compilation
-- Support for environment files (.env)
+- Docker image
 
 ### [0.4.0+] - Planned
-- Multi-language client libraries (Python, Node.js, Go)
-- API server mode for distributed testing
-- Test analytics and metrics
-- Community plugin system
+- Maven Central release
+- Parallel test execution
+- Plugin system for custom assertions
