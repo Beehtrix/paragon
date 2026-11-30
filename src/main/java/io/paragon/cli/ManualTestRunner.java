@@ -1,8 +1,24 @@
+/*
+ * Copyright 2026 Isha Agrawal
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package io.paragon.cli;
 
 import io.paragon.cli.loader.YamlLoader;
 import io.paragon.cli.model.TestSuite;
 import io.paragon.cli.report.ConsoleReporter;
+import io.paragon.cli.report.HtmlReporter;
 import io.paragon.cli.runner.TestRunner;
 import io.paragon.cli.provider.ProviderFactory;
 
@@ -18,7 +34,8 @@ public class ManualTestRunner {
             String apiKey = null;
             boolean enableCache = false;
             String providerOverride = null;
-            
+            String htmlPath = null;
+
             for (int i = 0; i < args.length; i++) {
                 if (args[i].equals("-f") || args[i].equals("--file")) {
                     testFilePath = args[++i];
@@ -28,6 +45,13 @@ public class ManualTestRunner {
                     enableCache = true;
                 } else if (args[i].equals("-p") || args[i].equals("--provider")) {
                     providerOverride = args[++i];
+                } else if (args[i].equals("-o") || args[i].equals("--html")) {
+                    // Optional path argument; defaults to paragon-report.html
+                    if (i + 1 < args.length && !args[i + 1].startsWith("-")) {
+                        htmlPath = args[++i];
+                    } else {
+                        htmlPath = "paragon-report.html";
+                    }
                 } else if (!args[i].startsWith("-")) {
                     testFilePath = args[i];
                 }
@@ -62,7 +86,14 @@ public class ManualTestRunner {
             System.out.println("\n📊 Test Results:\n");
             ConsoleReporter reporter = new ConsoleReporter();
             reporter.report(result);
-            
+
+            // Optional: write an HTML report
+            if (htmlPath != null) {
+                HtmlReporter htmlReporter = new HtmlReporter(htmlPath);
+                htmlReporter.report(result);
+                System.out.println("\n📄 HTML report written to: " + htmlPath);
+            }
+
             // Step 4: Summary
             System.out.println("\n╔════════════════════════════════════════════════════════════════╗");
             System.out.println("║                         SUMMARY                                ║");

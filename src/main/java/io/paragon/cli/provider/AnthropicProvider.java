@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Isha Agrawal
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package io.paragon.cli.provider;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -10,16 +25,17 @@ import okhttp3.MediaType;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Anthropic Claude API provider implementation
- * Supports Claude 3 models (Opus, Sonnet, Haiku)
+ * Anthropic Claude API provider implementation.
+ * Targets the Messages API; the model defaults to a current Claude model and
+ * can be overridden with {@link #withModel(String)}.
  */
 public class AnthropicProvider implements LlmProvider {
     private static final String API_URL = "https://api.anthropic.com/v1/messages";
-    private static final String API_VERSION = "2024-06-15";
+    private static final String API_VERSION = "2026-10-21";
     private final String apiKey;
     private final OkHttpClient httpClient;
     private final ObjectMapper objectMapper;
-    private String model = "claude-3-sonnet-20240229";
+    private String model = "claude-sonnet-5-5";
     
     public AnthropicProvider(String apiKey) {
         this.apiKey = apiKey;

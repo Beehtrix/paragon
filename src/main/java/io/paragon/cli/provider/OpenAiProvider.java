@@ -1,3 +1,18 @@
+/*
+ * Copyright 2026 Isha Agrawal
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package io.paragon.cli.provider;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -10,15 +25,16 @@ import okhttp3.MediaType;
 import java.util.concurrent.TimeUnit;
 
 /**
- * OpenAI API provider implementation
- * Supports GPT-3.5-turbo and GPT-4 models
+ * OpenAI API provider implementation.
+ * Targets the Chat Completions API; the model defaults to a current model and
+ * can be overridden with {@link #withModel(String)}.
  */
 public class OpenAiProvider implements LlmProvider {
     private static final String API_URL = "https://api.openai.com/v1/chat/completions";
     private final String apiKey;
     private final OkHttpClient httpClient;
     private final ObjectMapper objectMapper;
-    private String model = "gpt-3.5-turbo";
+    private String model = "gpt-4o";
     
     public OpenAiProvider(String apiKey) {
         this.apiKey = apiKey;

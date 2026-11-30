@@ -1,7 +1,10 @@
 # Paragon — Regression Testing for LLM Prompts
 
+[![CI](https://github.com/agrawalisha1703-spec/paragon/actions/workflows/ci.yml/badge.svg)](https://github.com/agrawalisha1703-spec/paragon/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 [![Java 17+](https://img.shields.io/badge/Java-17+-green.svg)]()
+[![Tests](https://img.shields.io/badge/tests-139%20passing-brightgreen.svg)]()
+[![Coverage](https://img.shields.io/badge/coverage-74%25-green.svg)]()
 
 ## What is Paragon?
 
@@ -59,7 +62,7 @@ mvn clean package
 ### Run Tests
 
 ```bash
-# Run all 123 tests (unit + integration)
+# Run all 139 tests (unit + integration)
 mvn clean test
 
 # View code coverage report
@@ -84,8 +87,22 @@ java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar -f tests.yaml
 | `-p`, `--provider` | Override the provider in the file: `mock`, `openai`, `anthropic` |
 | `-k`, `--api-key` | API key for a real provider |
 | `-c`, `--cache` | Cache responses so repeated prompts are not sent again |
+| `-o`, `--html` | Write an HTML report (optional path; default `paragon-report.html`) |
 
 The process exits with code `0` when all tests pass and `1` when any test fails, so CI pipelines can block a release automatically.
+
+### HTML Report
+
+Pass `--html` to generate a self-contained, styled results page you can open in
+a browser or publish as a CI artifact:
+
+```bash
+java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar -f tests.yaml --html report.html
+open report.html
+```
+
+The report shows summary stat cards, an overall pass-rate bar, and a colour-coded
+card for every test with its individual assertions.
 
 ---
 
@@ -155,8 +172,8 @@ assertions:
 | Provider | Description | Needs API key |
 |---|---|---|
 | `mock` | Deterministic local responses, free and repeatable | No |
-| `openai` | OpenAI Chat Completions API (default model `gpt-3.5-turbo`) | Yes |
-| `anthropic` | Anthropic Messages API (Claude models) | Yes |
+| `openai` | OpenAI Chat Completions API (default model `gpt-4o`) | Yes |
+| `anthropic` | Anthropic Messages API (default model `claude-sonnet-5-5`) | Yes |
 
 Set the provider in the YAML file (`provider: openai`) or override it with `-p`. Pass the key with `-k`:
 
@@ -192,7 +209,7 @@ Paragon is licensed under the [Apache License 2.0](LICENSE).
 
 ## Roadmap
 
-- **v0.1.0** (Current): CLI, YAML tests, 5 assertion types, mock/OpenAI/Anthropic providers, response caching, CI integration
+- **v0.1.0** (Current): CLI, YAML tests, 5 assertion types, mock/OpenAI/Anthropic providers, response caching, console + JUnit-XML + HTML reports, CI integration
 - **v0.2.0** (Planned): More providers, more assertion types, higher test coverage
 - **v0.3.0+** (Future): Web dashboard, test history, Docker image, Maven Central release
 

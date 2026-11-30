@@ -8,6 +8,32 @@ Please read and follow our [Code of Conduct](CODE_OF_CONDUCT.md). We are committ
 
 ---
 
+## Developer Certificate of Origin (DCO)
+
+Paragon uses the [Developer Certificate of Origin](https://developercertificate.org/)
+instead of a heavyweight Contributor License Agreement. The DCO is a simple,
+widely adopted statement (used by the Linux kernel, GitLab, and others) that you
+have the right to submit your contribution under the project's licence.
+
+By signing off on your commits you agree to the DCO. To sign off, add a
+`Signed-off-by` line to each commit — Git does this automatically with the `-s`
+flag:
+
+```bash
+git commit -s -m "feat: add semantic similarity assertion"
+```
+
+This appends a line such as:
+
+```
+Signed-off-by: Jane Doe <jane@example.com>
+```
+
+Use your real name and an email you can be reached at. Pull requests whose
+commits are not signed off may be asked to amend before merge.
+
+---
+
 ## Getting Started
 
 ### Prerequisites
@@ -139,13 +165,12 @@ paragon/
 ├── src/main/java/io/paragon/cli/
 │   ├── model/           # Domain models (TestSuite, TestCase, Assertion)
 │   ├── loader/          # YAML/JSON parsing
-│   ├── provider/        # LLM providers (mock, openai, anthropic)
+│   ├── provider/        # LLM providers (mock, openai, anthropic) + caching
 │   ├── assertion/       # Assertion implementations
 │   ├── runner/          # Test execution engine
-│   ├── report/          # Output formatters (console, junit-xml)
-│   └── command/         # Picocli CLI commands
+│   └── report/          # Output formatters (console, junit-xml, html)
 ├── src/test/java/       # Unit tests mirroring main structure
-├── docs/                # Additional documentation
+├── sample-tests/        # Example YAML test suites
 ├── pom.xml             # Maven configuration
 ├── README.md           # Project overview
 ├── CONTRIBUTING.md     # This file

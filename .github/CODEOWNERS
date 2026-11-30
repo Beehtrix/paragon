@@ -1,0 +1,17 @@
+# Code owners for Paragon
+#
+# These owners are requested for review automatically when someone opens a
+# pull request that modifies matching files. See:
+# https://docs.github.com/en/repositories/managing-your-repositories-settings-and-features/customizing-your-repository/about-code-owners
+
+# Default owner for everything in the repository
+*                           @agrawalisha1703-spec
+
+# Build and CI configuration
+/pom.xml                    @agrawalisha1703-spec
+/.github/                   @agrawalisha1703-spec
+
+# Core source areas
+/src/main/java/io/paragon/cli/provider/   @agrawalisha1703-spec
+/src/main/java/io/paragon/cli/assertion/  @agrawalisha1703-spec
+/src/main/java/io/paragon/cli/report/     @agrawalisha1703-spec

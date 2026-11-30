@@ -7,8 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- HTML reporter (`HtmlReporter`) that renders a self-contained, styled results
+  page; new `-o` / `--html` CLI option to generate it
+- Governance and community docs: `SECURITY.md`, `GOVERNANCE.md`, `SUPPORT.md`,
+  `CONTRIBUTORS.md`, and `.github/CODEOWNERS`
+- Developer Certificate of Origin (DCO) sign-off policy in `CONTRIBUTING.md`
+- Apache 2.0 licence headers on all source files
+- Tests for the console, JUnit-XML and HTML reporters and the domain models
+  (total now 139, up from 123)
+
 ### Changed
-- Docs: README and CHANGELOG updated to match current CLI options and features
+- Raised instruction coverage from ~40% to ~74%
+- Updated default provider models to current versions (`gpt-4o`,
+  `claude-sonnet-5-5`) and the Anthropic API version header
+- Upgraded JaCoCo to 0.8.12 (no longer errors on newer JDKs)
+- Docs: README badges, CLI options, provider models and test count updated
+
+### Fixed
+- `CachedLlmProvider` now keys the cache with a SHA-256 digest (was
+  `String.hashCode()`, which can collide), and `withTtl()` now takes effect
+- Removed unused dependencies (Picocli, Typesafe Config) from `pom.xml`
 
 ## [0.1.0] - 2026-11-30
 

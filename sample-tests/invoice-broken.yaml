@@ -1,0 +1,29 @@
+# A deliberately FAILING test suite — used to demonstrate how Paragon catches
+# a regression. The first test passes; the second simulates a prompt change
+# that makes the model return plain text instead of JSON, which Paragon flags.
+#
+# Run it:
+#   java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar -f sample-tests/invoice-broken.yaml
+# Paragon will exit with code 1, which is what blocks a CI pipeline.
+
+provider: mock
+
+tests:
+  # This test passes: the prompt still produces valid invoice JSON.
+  - name: "Invoice is valid JSON (healthy)"
+    prompt: "Generate invoice JSON with fields: id, total, date"
+    assertions:
+      - type: "isValidJson"
+      - type: "contains"
+        value: "id"
+
+  # This test FAILS: the reworded prompt makes the model return prose, not
+  # JSON — exactly the kind of silent regression Paragon is built to catch.
+  - name: "Invoice is valid JSON (after prompt change)"
+    prompt: "Create the invoice for order 42"
+    assertions:
+      - type: "isValidJson"
+      - type: "contains"
+        value: "id"
+      - type: "contains"
+        value: "total"

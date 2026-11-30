@@ -50,3 +50,6 @@ out/
 *.orig
 .env
 .env.local
+
+# Generated Paragon HTML reports
+paragon-report*.html
