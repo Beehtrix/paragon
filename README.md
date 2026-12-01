@@ -85,7 +85,7 @@ java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar -f tests.yaml
 |---|---|
 | `-f`, `--file` | Path to the YAML test file (default: `sample-tests/invoice-generation.yaml`) |
 | `-p`, `--provider` | Override the provider in the file: `mock`, `openai`, `anthropic` |
-| `-k`, `--api-key` | API key for a real provider |
+| `-k`, `--api-key` | API key for a real provider (falls back to `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` when omitted) |
 | `-c`, `--cache` | Cache responses so repeated prompts are not sent again |
 | `-o`, `--html` | Write an HTML report (optional path; default `paragon-report.html`) |
 
@@ -180,6 +180,15 @@ Set the provider in the YAML file (`provider: openai`) or override it with `-p`.
 ```bash
 java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar -f tests.yaml -p openai -k "$OPENAI_API_KEY"
 ```
+
+If `-k` is not given, Paragon reads the key from the environment: `OPENAI_API_KEY` for `openai` and `ANTHROPIC_API_KEY` for `anthropic`. A key passed with `-k` takes precedence.
+
+```bash
+export OPENAI_API_KEY="..."
+java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar -f tests.yaml -p openai
+```
+
+If neither `-k` nor the environment variable is set, the run fails with `<Provider> API key not provided`.
 
 ---
 
