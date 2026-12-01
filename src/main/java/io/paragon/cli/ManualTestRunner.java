@@ -101,7 +101,7 @@ public class ManualTestRunner {
 
             // Optional: write an HTML report
             if (htmlPath != null) {
-                HtmlReporter htmlReporter = new HtmlReporter(htmlPath);
+                HtmlReporter htmlReporter = new HtmlReporter(htmlPath).withMeta(providerName, model);
                 htmlReporter.report(result);
                 System.out.println("\n📄 HTML report written to: " + htmlPath);
             }

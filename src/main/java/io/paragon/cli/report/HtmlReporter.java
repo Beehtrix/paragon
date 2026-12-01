@@ -29,6 +29,8 @@ import java.time.format.DateTimeFormatter;
  */
 public class HtmlReporter {
     private final String outputPath;
+    private String provider;
+    private String model;
 
     public HtmlReporter(String outputPath) {
         this.outputPath = outputPath;
@@ -37,6 +39,13 @@ public class HtmlReporter {
     /** The path this reporter writes to. */
     public String getOutputPath() {
         return outputPath;
+    }
+
+    /** Optional metadata shown in the report header. */
+    public HtmlReporter withMeta(String provider, String model) {
+        this.provider = provider;
+        this.model = model;
+        return this;
     }
 
     /**
@@ -58,8 +67,8 @@ public class HtmlReporter {
         int failed = total - passed;
         int pct = total == 0 ? 0 : (int) Math.round((double) passed / total * 100);
         boolean allPassed = result.allPassed();
-        String timestamp = ZonedDateTime.now()
-                .format(DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm:ss z"));
+        String dateStr = ZonedDateTime.now()
+                .format(DateTimeFormatter.ofPattern("d MMMM yyyy · h:mm a"));
 
         StringBuilder html = new StringBuilder();
         html.append("<!DOCTYPE html>\n");
@@ -73,12 +82,24 @@ public class HtmlReporter {
         // Hero header
         html.append("<header class=\"hero\">\n");
         html.append("  <div class=\"hero-inner\">\n");
-        html.append("    <div class=\"brand\">Paragon</div>\n");
+        html.append("    <div class=\"brand\"><span class=\"logo\">&#10003;</span>Paragon</div>\n");
         html.append("    <div class=\"subtitle\">LLM Prompt Regression Test Report</div>\n");
-        html.append("    <div class=\"timestamp\">Generated ").append(escapeHtml(timestamp)).append("</div>\n");
+        html.append("    <div class=\"meta-row\">\n");
+        html.append("      <span class=\"chip\">&#128197; ").append(escapeHtml(dateStr)).append("</span>\n");
+        if (provider != null && !provider.isEmpty()) {
+            html.append("      <span class=\"chip\">&#128268; ").append(escapeHtml(provider)).append("</span>\n");
+        }
+        if (model != null && !model.isEmpty()) {
+            html.append("      <span class=\"chip\">&#129302; ").append(escapeHtml(model)).append("</span>\n");
+        }
+        html.append("    </div>\n");
         html.append("  </div>\n");
-        html.append("  <div class=\"verdict ").append(allPassed ? "ok" : "fail").append("\">")
+        html.append("  <div class=\"hero-right\">\n");
+        html.append("    <button id=\"runBtn\" class=\"run-btn\" type=\"button\">&#9654; Run tests</button>\n");
+        html.append("    <div class=\"running-badge\">&#9203; Running&hellip;</div>\n");
+        html.append("    <div class=\"verdict ").append(allPassed ? "ok" : "fail").append("\">")
                 .append(allPassed ? "ALL TESTS PASSED" : "SOME TESTS FAILED").append("</div>\n");
+        html.append("  </div>\n");
         html.append("</header>\n");
 
         html.append("<main>\n");
@@ -87,10 +108,10 @@ public class HtmlReporter {
         html.append("<section class=\"summary\">\n");
         html.append(donut(pct, passed, total, allPassed));
         html.append("  <div class=\"stats\">\n");
-        html.append(statCard("Total tests", String.valueOf(total), "neutral"));
-        html.append(statCard("Passed", String.valueOf(passed), "pass"));
-        html.append(statCard("Failed", String.valueOf(failed), failed > 0 ? "fail" : "neutral"));
-        html.append(statCard("Pass rate", pct + "%", allPassed ? "pass" : "warn"));
+        html.append(statCard("Total tests", total, "", "neutral"));
+        html.append(statCard("Passed", passed, "", "pass"));
+        html.append(statCard("Failed", failed, "", failed > 0 ? "fail" : "neutral"));
+        html.append(statCard("Pass rate", pct, "%", allPassed ? "pass" : "warn"));
         html.append("  </div>\n");
         html.append("</section>\n");
 
@@ -110,39 +131,84 @@ public class HtmlReporter {
         html.append("<a href=\"https://github.com/agrawalisha1703-spec/paragon\">github.com/agrawalisha1703-spec/paragon</a>\n");
         html.append("</footer>\n");
 
+        html.append(script());
+
         html.append("</body>\n</html>\n");
         return html.toString();
     }
 
-    private String statCard(String label, String value, String kind) {
+    private String statCard(String label, int value, String suffix, String kind) {
         return "    <div class=\"stat " + kind + "\">\n"
-                + "      <div class=\"stat-value\">" + escapeHtml(value) + "</div>\n"
+                + "      <div class=\"stat-value\" data-count=\"" + value + "\" data-suffix=\"" + suffix + "\">"
+                + value + suffix + "</div>\n"
                 + "      <div class=\"stat-label\">" + escapeHtml(label) + "</div>\n"
                 + "    </div>\n";
     }
 
-    /** Builds an SVG donut chart showing the pass percentage. */
+    /** Builds an animated SVG donut chart showing the pass percentage. */
     private String donut(int pct, int passed, int total, boolean allPassed) {
-        double radius = 54;
+        double radius = 60;
         double circumference = 2 * Math.PI * radius;
         double dash = circumference * pct / 100.0;
+        double finalOffset = circumference - dash;
         String color = allPassed ? "var(--green)" : (passed == 0 ? "var(--red)" : "var(--amber)");
 
         StringBuilder sb = new StringBuilder();
         sb.append("  <div class=\"donut\">\n");
-        sb.append("    <svg viewBox=\"0 0 140 140\" width=\"150\" height=\"150\">\n");
-        sb.append("      <circle cx=\"70\" cy=\"70\" r=\"54\" fill=\"none\" stroke=\"var(--line)\" stroke-width=\"16\"/>\n");
-        sb.append("      <circle cx=\"70\" cy=\"70\" r=\"54\" fill=\"none\" stroke=\"").append(color).append("\" ")
-                .append("stroke-width=\"16\" stroke-linecap=\"round\" ")
-                .append("stroke-dasharray=\"").append(String.format("%.2f %.2f", dash, circumference - dash)).append("\" ")
-                .append("transform=\"rotate(-90 70 70)\"/>\n");
-        sb.append("      <text x=\"70\" y=\"66\" text-anchor=\"middle\" font-size=\"30\" font-weight=\"800\" fill=\"var(--ink)\">")
+        sb.append("    <svg viewBox=\"0 0 160 160\" width=\"160\" height=\"160\">\n");
+        sb.append("      <circle cx=\"80\" cy=\"80\" r=\"60\" fill=\"none\" stroke=\"var(--line)\" stroke-width=\"13\"/>\n");
+        sb.append("      <circle class=\"donut-ring\" cx=\"80\" cy=\"80\" r=\"60\" fill=\"none\" stroke=\"").append(color).append("\" ")
+                .append("stroke-width=\"13\" stroke-linecap=\"round\" ")
+                .append("stroke-dasharray=\"").append(String.format("%.2f", circumference)).append("\" ")
+                .append("stroke-dashoffset=\"").append(String.format("%.2f", finalOffset)).append("\" ")
+                .append("data-circ=\"").append(String.format("%.2f", circumference)).append("\" ")
+                .append("data-offset=\"").append(String.format("%.2f", finalOffset)).append("\" ")
+                .append("transform=\"rotate(-90 80 80)\"/>\n");
+        sb.append("      <text x=\"80\" y=\"78\" text-anchor=\"middle\" font-size=\"30\" font-weight=\"800\" fill=\"var(--ink)\">")
                 .append(pct).append("%</text>\n");
-        sb.append("      <text x=\"70\" y=\"88\" text-anchor=\"middle\" font-size=\"12\" fill=\"var(--muted)\">")
-                .append(passed).append("/").append(total).append(" passed</text>\n");
+        sb.append("      <text x=\"80\" y=\"98\" text-anchor=\"middle\" font-size=\"11\" letter-spacing=\"0.5\" fill=\"var(--muted)\">")
+                .append(passed).append(" / ").append(total).append(" passed</text>\n");
         sb.append("    </svg>\n");
         sb.append("  </div>\n");
         return sb.toString();
+    }
+
+    /**
+     * Progressive-enhancement animation: reveals test cards one-by-one, draws
+     * the donut and counts the stats up. The page already contains the correct
+     * final state, so if this script fails the report is still fully readable.
+     */
+    private String script() {
+        return "<script>\n"
+            + "(function(){\n"
+            + "  try{\n"
+            + "    var cards=[].slice.call(document.querySelectorAll('.test-card'));\n"
+            + "    var ring=document.querySelector('.donut-ring');\n"
+            + "    var counters=[].slice.call(document.querySelectorAll('[data-count]'));\n"
+            + "    var finalOffset=ring?ring.getAttribute('data-offset'):null;\n"
+            + "    var circ=ring?ring.getAttribute('data-circ'):null;\n"
+            + "    function countUp(el){var t=parseInt(el.getAttribute('data-count'),10)||0;var s=el.getAttribute('data-suffix')||'';var st=null;\n"
+            + "      function step(ts){if(!st)st=ts;var p=Math.min((ts-st)/700,1);el.textContent=Math.round(p*t)+s;if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}\n"
+            + "    function run(){\n"
+            + "      document.body.classList.add('running');\n"
+            + "      cards.forEach(function(c){c.classList.remove('shown');c.classList.add('pending');});\n"
+            + "      if(ring&&circ){ring.style.strokeDashoffset=circ;}\n"
+            + "      counters.forEach(function(el){el.textContent='0'+(el.getAttribute('data-suffix')||'');});\n"
+            + "      var i=0;\n"
+            + "      function next(){\n"
+            + "        if(i<cards.length){cards[i].classList.remove('pending');cards[i].classList.add('shown');i++;setTimeout(next,420);}\n"
+            + "        else{document.body.classList.remove('running');if(ring&&finalOffset!=null){ring.style.strokeDashoffset=finalOffset;}counters.forEach(countUp);}\n"
+            + "      }\n"
+            + "      setTimeout(next,450);\n"
+            + "    }\n"
+            + "    var btn=document.getElementById('runBtn');if(btn)btn.addEventListener('click',run);\n"
+            + "    if(document.readyState!=='loading')run();else document.addEventListener('DOMContentLoaded',run);\n"
+            + "  }catch(e){\n"
+            + "    document.body.classList.remove('running');\n"
+            + "    [].slice.call(document.querySelectorAll('.test-card')).forEach(function(c){c.classList.add('shown');c.classList.remove('pending');});\n"
+            + "  }\n"
+            + "})();\n"
+            + "</script>\n";
     }
 
     private String testCard(TestRunner.TestCaseResult caseResult) {
@@ -199,33 +265,54 @@ public class HtmlReporter {
             + "--amber:#d97706;--amber-bg:#fef3c7;}\n"
             + "*{box-sizing:border-box;}\n"
             + "body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
-            + "background:var(--bg);color:var(--ink);line-height:1.5;}\n"
-            + ".hero{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:40px 32px;"
-            + "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;}\n"
-            + ".hero-inner{display:flex;flex-direction:column;gap:4px;}\n"
-            + ".brand{font-size:40px;font-weight:800;letter-spacing:-1px;}\n"
+            + "background:linear-gradient(180deg,#f7f8fc 0%,#eef1f7 100%);color:var(--ink);line-height:1.5;min-height:100vh;}\n"
+            + ".hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;"
+            + "padding:44px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;"
+            + "box-shadow:0 8px 24px rgba(30,27,75,.25);}\n"
+            + ".hero::after{content:'';position:absolute;top:-60px;right:-40px;width:260px;height:260px;border-radius:50%;"
+            + "background:radial-gradient(circle,rgba(129,140,248,.35),transparent 70%);pointer-events:none;}\n"
+            + ".hero-inner{display:flex;flex-direction:column;gap:6px;position:relative;z-index:1;}\n"
+            + ".hero-right{display:flex;align-items:center;gap:12px;position:relative;z-index:1;}\n"
+            + ".brand{font-size:42px;font-weight:800;letter-spacing:-1px;display:flex;align-items:center;gap:12px;}\n"
+            + ".logo{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;"
+            + "background:rgba(255,255,255,.15);color:#fff;font-size:22px;font-weight:800;}\n"
             + ".subtitle{font-size:16px;color:#c7d2fe;}\n"
-            + ".timestamp{font-size:13px;color:#a5b4fc;margin-top:4px;}\n"
+            + ".meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}\n"
+            + ".chip{display:inline-block;font-size:12.5px;color:#e0e7ff;background:rgba(255,255,255,.12);"
+            + "padding:5px 12px;border-radius:999px;font-weight:600;}\n"
+            + ".run-btn{background:#fff;color:var(--navy);border:none;border-radius:999px;padding:11px 20px;"
+            + "font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.22);transition:transform .15s,background .15s;}\n"
+            + ".run-btn:hover{background:#eef2ff;transform:translateY(-1px);}\n"
+            + ".run-btn:active{transform:translateY(0);}\n"
             + ".verdict{padding:10px 20px;border-radius:999px;font-weight:700;font-size:14px;letter-spacing:.5px;}\n"
             + ".verdict.ok{background:var(--green-bg);color:var(--green);}\n"
             + ".verdict.fail{background:var(--red-bg);color:var(--red);}\n"
+            + ".running-badge{display:none;padding:10px 20px;border-radius:999px;font-weight:700;font-size:14px;"
+            + "background:#e0e7ff;color:var(--indigo);}\n"
+            + "body.running .running-badge{display:inline-block;}\n"
+            + "body.running .verdict{display:none;}\n"
             + "main{max-width:960px;margin:0 auto;padding:32px;}\n"
             + ".summary{display:flex;align-items:center;gap:28px;margin-bottom:32px;flex-wrap:wrap;}\n"
-            + ".donut{flex:0 0 auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;"
-            + "box-shadow:0 1px 3px rgba(0,0,0,.05);}\n"
+            + ".donut{flex:0 0 auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;"
+            + "box-shadow:0 6px 20px rgba(30,27,75,.08);}\n"
+            + ".donut-ring{transition:stroke-dashoffset 1.1s ease;}\n"
             + ".stats{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;flex:1;min-width:280px;}\n"
             + "@media(max-width:640px){.summary{justify-content:center;}.stats{grid-template-columns:repeat(2,1fr);}}\n"
-            + ".stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center;"
-            + "box-shadow:0 1px 3px rgba(0,0,0,.05);}\n"
-            + ".stat-value{font-size:32px;font-weight:800;}\n"
+            + ".stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;"
+            + "box-shadow:0 2px 10px rgba(30,27,75,.05);transition:transform .15s,box-shadow .15s;}\n"
+            + ".stat:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(30,27,75,.10);}\n"
+            + ".stat-value{font-size:34px;font-weight:800;}\n"
             + ".stat-label{font-size:12px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.5px;}\n"
             + ".stat.pass .stat-value{color:var(--green);}\n"
             + ".stat.fail .stat-value{color:var(--red);}\n"
             + ".stat.warn .stat-value{color:var(--amber);}\n"
             + ".stat.neutral .stat-value{color:var(--indigo);}\n"
             + ".tests h2{font-size:18px;margin:0 0 16px;}\n"
-            + ".test-card{background:#fff;border:1px solid var(--line);border-left-width:5px;border-radius:12px;"
-            + "padding:16px 20px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05);}\n"
+            + ".test-card{background:#fff;border:1px solid var(--line);border-left-width:5px;border-radius:14px;"
+            + "padding:16px 20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(30,27,75,.05);}\n"
+            + ".test-card.shown:hover{box-shadow:0 8px 22px rgba(30,27,75,.10);}\n"
+            + ".test-card.pending{opacity:0;transform:translateY(14px);}\n"
+            + ".test-card.shown{opacity:1;transform:none;transition:opacity .45s ease,transform .45s ease,box-shadow .15s ease;}\n"
             + ".test-card.pass{border-left-color:var(--green);}\n"
             + ".test-card.fail{border-left-color:var(--red);}\n"
             + ".test-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;}\n"
