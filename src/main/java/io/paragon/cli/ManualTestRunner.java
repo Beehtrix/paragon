@@ -35,6 +35,8 @@ public class ManualTestRunner {
             boolean enableCache = false;
             String providerOverride = null;
             String htmlPath = null;
+            String baseUrl = null;
+            String model = null;
 
             for (int i = 0; i < args.length; i++) {
                 if (args[i].equals("-f") || args[i].equals("--file")) {
@@ -45,6 +47,10 @@ public class ManualTestRunner {
                     enableCache = true;
                 } else if (args[i].equals("-p") || args[i].equals("--provider")) {
                     providerOverride = args[++i];
+                } else if (args[i].equals("-u") || args[i].equals("--base-url")) {
+                    baseUrl = args[++i];
+                } else if (args[i].equals("-m") || args[i].equals("--model")) {
+                    model = args[++i];
                 } else if (args[i].equals("-o") || args[i].equals("--html")) {
                     // Optional path argument; defaults to paragon-report.html
                     if (i + 1 < args.length && !args[i + 1].startsWith("-")) {
@@ -71,14 +77,20 @@ public class ManualTestRunner {
             String providerName = providerOverride != null ? providerOverride : testSuite.getProvider();
             System.out.println("✅ Loaded test suite: " + providerName + " provider");
             System.out.println("   Total tests: " + testSuite.getTests().size());
+            if (model != null) {
+                System.out.println("   Model: " + model);
+            }
+            if (baseUrl != null) {
+                System.out.println("   Endpoint: " + baseUrl);
+            }
             if (enableCache) {
                 System.out.println("   Caching: enabled");
             }
             System.out.println();
-            
+
             // Step 2: Create runner with provider and run tests
             System.out.println("🏃 Running tests...\n");
-            var llmProvider = ProviderFactory.create(providerName, apiKey, enableCache);
+            var llmProvider = ProviderFactory.create(providerName, apiKey, enableCache, baseUrl, model);
             TestRunner runner = new TestRunner(llmProvider);
             TestRunner.TestRunResult result = runner.runTests(testSuite);
             

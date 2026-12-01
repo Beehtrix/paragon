@@ -38,10 +38,14 @@ class HtmlReporterTest {
 
     private TestRunner.TestRunResult mixedResult() {
         TestRunner.TestCaseResult pass = new TestRunner.TestCaseResult("JSON is valid");
+        pass.setPrompt("Generate invoice JSON with fields: id, total, date");
+        pass.setOutput("{\"id\": \"INV-001\", \"total\": 99.99}");
         pass.addAssertionResult(assertion("isValidJson", true, null));
         pass.addAssertionResult(assertion("contains", true, null));
 
         TestRunner.TestCaseResult fail = new TestRunner.TestCaseResult("Has id field");
+        fail.setPrompt("Create the invoice for order 42");
+        fail.setOutput("Sure! Here is the invoice for order 42.");
         fail.addAssertionResult(assertion("contains", false, "expected id"));
 
         TestRunner.TestRunResult result = new TestRunner.TestRunResult();
@@ -59,10 +63,11 @@ class HtmlReporterTest {
         assertTrue(html.contains("<title>Paragon"));
         assertTrue(html.contains("</html>"));
         assertTrue(html.contains("<style>"), "CSS should be inlined");
+        assertTrue(html.contains("<svg"), "should include the donut chart");
     }
 
     @Test
-    @DisplayName("Includes test names, assertion types and the summary")
+    @DisplayName("Includes prompts, AI output, assertion types and the summary")
     void testContent() {
         String html = new HtmlReporter("unused.html").buildHtml(mixedResult());
 
@@ -70,6 +75,8 @@ class HtmlReporterTest {
         assertTrue(html.contains("Has id field"));
         assertTrue(html.contains("isValidJson"));
         assertTrue(html.contains("Pass rate"));
+        assertTrue(html.contains("Generate invoice JSON"), "should show the prompt");
+        assertTrue(html.contains("INV-001"), "should show the AI output");
         assertTrue(html.contains("SOME TESTS FAILED"), "verdict should reflect a failure");
         assertTrue(html.contains("expected id"), "failed-assertion message should be shown");
     }

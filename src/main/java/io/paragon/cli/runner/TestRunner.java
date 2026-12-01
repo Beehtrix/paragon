@@ -84,6 +84,7 @@ public class TestRunner {
      */
     private TestCaseResult runTestCase(TestCase testCase) {
         TestCaseResult result = new TestCaseResult(testCase.getName());
+        result.setPrompt(testCase.getPrompt());
 
         try {
             // Call the provider with the prompt
@@ -162,6 +163,7 @@ public class TestRunner {
      */
     public static class TestCaseResult {
         private final String name;
+        private String prompt;
         private String output;
         private String error;
         private final List<AssertionResult> assertionResults;
@@ -172,6 +174,8 @@ public class TestRunner {
         }
 
         public String getName() { return name; }
+        public String getPrompt() { return prompt; }
+        public void setPrompt(String prompt) { this.prompt = prompt; }
         public String getOutput() { return output; }
         public void setOutput(String output) { this.output = output; }
         public String getError() { return error; }

@@ -30,13 +30,14 @@ import java.util.concurrent.TimeUnit;
  * can be overridden with {@link #withModel(String)}.
  */
 public class AnthropicProvider implements LlmProvider {
-    private static final String API_URL = "https://api.anthropic.com/v1/messages";
+    private static final String DEFAULT_API_URL = "https://api.anthropic.com/v1/messages";
     private static final String API_VERSION = "2026-10-21";
     private final String apiKey;
     private final OkHttpClient httpClient;
     private final ObjectMapper objectMapper;
     private String model = "claude-sonnet-5-5";
-    
+    private String apiUrl = DEFAULT_API_URL;
+
     public AnthropicProvider(String apiKey) {
         this.apiKey = apiKey;
         this.httpClient = new OkHttpClient.Builder()
@@ -45,12 +46,22 @@ public class AnthropicProvider implements LlmProvider {
             .build();
         this.objectMapper = new ObjectMapper();
     }
-    
+
     public AnthropicProvider withModel(String model) {
         this.model = model;
         return this;
     }
-    
+
+    /**
+     * Overrides the endpoint URL, for Anthropic-compatible gateways/proxies.
+     */
+    public AnthropicProvider withBaseUrl(String apiUrl) {
+        if (apiUrl != null && !apiUrl.isEmpty()) {
+            this.apiUrl = apiUrl;
+        }
+        return this;
+    }
+
     @Override
     public String call(String prompt) throws Exception {
         if (apiKey == null || apiKey.isEmpty()) {
@@ -65,7 +76,7 @@ public class AnthropicProvider implements LlmProvider {
         );
         
         Request request = new Request.Builder()
-            .url(API_URL)
+            .url(apiUrl)
             .addHeader("x-api-key", apiKey)
             .addHeader("anthropic-version", API_VERSION)
             .addHeader("Content-Type", "application/json")

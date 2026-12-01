@@ -24,27 +24,49 @@ public class ProviderFactory {
     public static LlmProvider create(String providerType, String apiKey) {
         return create(providerType, apiKey, false);
     }
-    
+
     public static LlmProvider create(String providerType, String apiKey, boolean enableCache) {
+        return create(providerType, apiKey, enableCache, null, null);
+    }
+
+    /**
+     * Creates a provider with optional endpoint and model overrides.
+     *
+     * @param providerType mock, openai or anthropic
+     * @param apiKey       API key (ignored by mock)
+     * @param enableCache  wrap the provider in a response cache
+     * @param baseUrl      optional endpoint override (for OpenAI/Anthropic-compatible gateways)
+     * @param model        optional model name override
+     */
+    public static LlmProvider create(String providerType, String apiKey, boolean enableCache,
+                                     String baseUrl, String model) {
         LlmProvider provider;
-        
+
         switch (providerType.toLowerCase()) {
-            case "openai":
-                provider = new OpenAiProvider(apiKey);
+            case "openai": {
+                OpenAiProvider p = new OpenAiProvider(apiKey);
+                if (model != null) p.withModel(model);
+                if (baseUrl != null) p.withBaseUrl(baseUrl);
+                provider = p;
                 break;
-            case "anthropic":
-                provider = new AnthropicProvider(apiKey);
+            }
+            case "anthropic": {
+                AnthropicProvider p = new AnthropicProvider(apiKey);
+                if (model != null) p.withModel(model);
+                if (baseUrl != null) p.withBaseUrl(baseUrl);
+                provider = p;
                 break;
+            }
             case "mock":
             default:
                 provider = new MockProvider();
                 break;
         }
-        
+
         if (enableCache) {
             return new CachedLlmProvider(provider).enable();
         }
-        
+
         return provider;
     }
     

@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - HTML reporter (`HtmlReporter`) that renders a self-contained, styled results
   page; new `-o` / `--html` CLI option to generate it
+- HTML report now shows each test's prompt, the AI's actual output, a donut
+  chart and per-rule results
+- Configurable endpoint (`-u` / `--base-url`) and model (`-m` / `--model`)
+  options, so Paragon can target OpenAI-compatible corporate gateways/proxies
+- Example real-provider test suite (`sample-tests/real-ai-tests.yaml`)
 - Governance and community docs: `SECURITY.md`, `GOVERNANCE.md`, `SUPPORT.md`,
   `CONTRIBUTORS.md`, and `.github/CODEOWNERS`
 - Developer Certificate of Origin (DCO) sign-off policy in `CONTRIBUTING.md`
