@@ -31,6 +31,7 @@ public class HtmlReporter {
     private final String outputPath;
     private String provider;
     private String model;
+    private String sourceFile;
 
     public HtmlReporter(String outputPath) {
         this.outputPath = outputPath;
@@ -45,6 +46,12 @@ public class HtmlReporter {
     public HtmlReporter withMeta(String provider, String model) {
         this.provider = provider;
         this.model = model;
+        return this;
+    }
+
+    /** Optional: the test file these results came from, shown in the header. */
+    public HtmlReporter withSource(String sourceFile) {
+        this.sourceFile = sourceFile;
         return this;
     }
 
@@ -83,14 +90,18 @@ public class HtmlReporter {
         html.append("<header class=\"hero\">\n");
         html.append("  <div class=\"hero-inner\">\n");
         html.append("    <div class=\"brand\"><span class=\"logo\">&#10003;</span>Paragon</div>\n");
-        html.append("    <div class=\"subtitle\">LLM Prompt Regression Test Report</div>\n");
+        html.append("    <div class=\"subtitle\">Automated quality checks for AI prompt outputs</div>\n");
         html.append("    <div class=\"meta-row\">\n");
         html.append("      <span class=\"chip\">&#128197; ").append(escapeHtml(dateStr)).append("</span>\n");
         if (provider != null && !provider.isEmpty()) {
-            html.append("      <span class=\"chip\">&#128268; ").append(escapeHtml(provider)).append("</span>\n");
+            html.append("      <span class=\"chip\">&#129302; AI: ").append(escapeHtml(friendlyProvider(provider)));
+            if (model != null && !model.isEmpty()) {
+                html.append(" · ").append(escapeHtml(model));
+            }
+            html.append("</span>\n");
         }
-        if (model != null && !model.isEmpty()) {
-            html.append("      <span class=\"chip\">&#129302; ").append(escapeHtml(model)).append("</span>\n");
+        if (sourceFile != null && !sourceFile.isEmpty()) {
+            html.append("      <span class=\"chip\">&#128196; Tests: ").append(escapeHtml(sourceFile)).append("</span>\n");
         }
         html.append("    </div>\n");
         html.append("  </div>\n");
@@ -117,7 +128,13 @@ public class HtmlReporter {
 
         // Per-test results
         html.append("<section class=\"tests\">\n");
-        html.append("  <h2>Test Cases</h2>\n");
+        html.append("  <div class=\"tests-head\">\n");
+        html.append("    <h2>Test Cases</h2>\n");
+        html.append("    <div class=\"legend\"><span class=\"lg pass\">&#10003; passed</span>"
+                + "<span class=\"lg fail\">&#10007; failed</span></div>\n");
+        html.append("  </div>\n");
+        html.append("  <p class=\"section-intro\">Each card shows the prompt we sent, the AI&#39;s actual reply, "
+                + "and whether the reply passed every rule.</p>\n");
         for (TestRunner.TestCaseResult caseResult : result.getTestCaseResults()) {
             html.append(testCard(caseResult));
         }
@@ -143,6 +160,37 @@ public class HtmlReporter {
                 + value + suffix + "</div>\n"
                 + "      <div class=\"stat-label\">" + escapeHtml(label) + "</div>\n"
                 + "    </div>\n";
+    }
+
+    /** Human-friendly provider name for the report header. */
+    private String friendlyProvider(String p) {
+        switch (p.toLowerCase()) {
+            case "mock": return "Mock (practice)";
+            case "openai": return "OpenAI";
+            case "anthropic": return "Anthropic";
+            default: return p;
+        }
+    }
+
+    /** A plain-English tip on how to fix a failing check of the given type. */
+    private String suggestionFor(String type) {
+        if (type == null) {
+            return "Review the prompt wording so the reply meets this rule.";
+        }
+        switch (type.toLowerCase()) {
+            case "isvalidjson":
+                return "The reply was not valid JSON. Tell the AI to respond with ONLY raw JSON — no markdown, backticks or extra text.";
+            case "contains":
+                return "The reply is missing the required text. Make the prompt explicitly ask for it, or loosen the rule if it is not essential.";
+            case "regex":
+                return "The reply did not match the expected pattern. Check that the prompt requests that exact format, or adjust the pattern.";
+            case "equals":
+                return "Exact matching is strict for AI replies. Consider a 'contains' or 'regex' check instead, or pin the wording in the prompt.";
+            case "jsonschema":
+                return "The JSON did not fit the schema. Ensure the prompt names every required field and type the schema expects.";
+            default:
+                return "Review the prompt wording so the reply meets this rule.";
+        }
     }
 
     /** Builds an animated SVG donut chart showing the pass percentage. */
@@ -224,13 +272,13 @@ public class HtmlReporter {
 
         // The instruction sent to the AI
         if (caseResult.getPrompt() != null && !caseResult.getPrompt().isEmpty()) {
-            sb.append("    <div class=\"field\"><span class=\"field-label\">Prompt</span>")
+            sb.append("    <div class=\"field\"><span class=\"field-label\">What we asked</span>")
                     .append("<span class=\"field-value\">").append(escapeHtml(caseResult.getPrompt())).append("</span></div>\n");
         }
 
         // What the AI actually returned
         if (caseResult.getOutput() != null && !caseResult.getOutput().isEmpty()) {
-            sb.append("    <div class=\"field\"><span class=\"field-label\">AI output</span>")
+            sb.append("    <div class=\"field\"><span class=\"field-label\">AI replied</span>")
                     .append("<pre class=\"output\">").append(escapeHtml(caseResult.getOutput())).append("</pre></div>\n");
         }
 
@@ -238,8 +286,11 @@ public class HtmlReporter {
             sb.append("    <div class=\"assertion fail\"><span class=\"a-icon\">⚠</span>")
                     .append("<span class=\"a-type\">error</span>")
                     .append("<span class=\"a-msg\">").append(escapeHtml(caseResult.getError())).append("</span></div>\n");
+            sb.append("    <div class=\"suggestion\">💡 This test could not run. Check the API key, the endpoint URL, "
+                    + "the model name, and that the gateway/network is reachable.</div>\n");
         } else {
-            sb.append("    <div class=\"rules-label\">Rules checked</div>\n");
+            boolean hasAiTip = caseResult.getSuggestion() != null && !caseResult.getSuggestion().isEmpty();
+            sb.append("    <div class=\"rules-label\">Checks (rules the reply must pass)</div>\n");
             for (TestRunner.AssertionResult a : caseResult.getAssertionResults()) {
                 sb.append("    <div class=\"assertion ").append(a.isPassed() ? "pass" : "fail").append("\">");
                 sb.append("<span class=\"a-icon\">").append(a.isPassed() ? "✓" : "✗").append("</span>");
@@ -251,6 +302,16 @@ public class HtmlReporter {
                     sb.append("<span class=\"a-msg\">").append(escapeHtml(a.getError())).append("</span>");
                 }
                 sb.append("</div>\n");
+                // Built-in tip per failed rule (only when there's no AI suggestion)
+                if (!a.isPassed() && !hasAiTip) {
+                    sb.append("    <div class=\"suggestion\">💡 ")
+                            .append(escapeHtml(suggestionFor(a.getType()))).append("</div>\n");
+                }
+            }
+            // One AI-generated suggestion for the whole failed test, when available
+            if (hasAiTip) {
+                sb.append("    <div class=\"suggestion ai\">💡 <strong>AI suggestion:</strong> ")
+                        .append(escapeHtml(caseResult.getSuggestion())).append("</div>\n");
             }
         }
 
@@ -277,6 +338,7 @@ public class HtmlReporter {
             + ".logo{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;"
             + "background:rgba(255,255,255,.15);color:#fff;font-size:22px;font-weight:800;}\n"
             + ".subtitle{font-size:16px;color:#c7d2fe;}\n"
+            + ".explainer{font-size:13.5px;color:#a5b4fc;max-width:620px;margin-top:2px;}\n"
             + ".meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}\n"
             + ".chip{display:inline-block;font-size:12.5px;color:#e0e7ff;background:rgba(255,255,255,.12);"
             + "padding:5px 12px;border-radius:999px;font-weight:600;}\n"
@@ -308,6 +370,13 @@ public class HtmlReporter {
             + ".stat.warn .stat-value{color:var(--amber);}\n"
             + ".stat.neutral .stat-value{color:var(--indigo);}\n"
             + ".tests h2{font-size:18px;margin:0 0 16px;}\n"
+            + ".tests-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}\n"
+            + ".tests-head h2{margin:0;}\n"
+            + ".legend{display:flex;gap:8px;}\n"
+            + ".legend .lg{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;}\n"
+            + ".legend .lg.pass{color:var(--green);background:var(--green-bg);}\n"
+            + ".legend .lg.fail{color:var(--red);background:var(--red-bg);}\n"
+            + ".section-intro{font-size:13.5px;color:var(--muted);margin:4px 0 18px;}\n"
             + ".test-card{background:#fff;border:1px solid var(--line);border-left-width:5px;border-radius:14px;"
             + "padding:16px 20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(30,27,75,.05);}\n"
             + ".test-card.shown:hover{box-shadow:0 8px 22px rgba(30,27,75,.10);}\n"
@@ -321,11 +390,11 @@ public class HtmlReporter {
             + ".test-card.fail .test-icon{color:var(--red);}\n"
             + ".test-name{font-weight:600;flex:1;}\n"
             + ".test-count{font-size:12px;color:var(--muted);background:var(--bg);padding:3px 10px;border-radius:999px;}\n"
-            + ".field{margin:8px 0;font-size:14px;}\n"
-            + ".field-label{display:inline-block;min-width:78px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;"
-            + "color:var(--muted);vertical-align:top;}\n"
-            + ".field-value{color:var(--ink);}\n"
-            + ".output{display:inline-block;margin:4px 0 0;padding:10px 12px;background:#0f172a;color:#e2e8f0;border-radius:8px;"
+            + ".field{margin:12px 0;font-size:14px;}\n"
+            + ".field-label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;"
+            + "color:var(--muted);margin-bottom:4px;font-weight:600;}\n"
+            + ".field-value{display:block;color:var(--ink);}\n"
+            + ".output{display:block;margin:0;padding:10px 12px;background:#0f172a;color:#e2e8f0;border-radius:8px;"
             + "font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;white-space:pre-wrap;word-break:break-word;"
             + "max-width:100%;}\n"
             + ".rules-label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:12px 0 2px;}\n"
@@ -337,6 +406,9 @@ public class HtmlReporter {
             + "background:#eef2ff;padding:2px 8px;border-radius:6px;}\n"
             + ".assertion .a-desc{color:var(--muted);font-size:13px;}\n"
             + ".assertion .a-msg{color:var(--red);font-size:13px;}\n"
+            + ".suggestion{margin:2px 0 10px 26px;font-size:13px;color:#92400e;background:#fffbeb;"
+            + "border:1px solid #fde68a;border-radius:8px;padding:8px 12px;}\n"
+            + ".suggestion.ai{color:#3730a3;background:#eef2ff;border-color:#c7d2fe;margin-top:10px;}\n"
             + "footer{text-align:center;padding:24px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);}\n"
             + "footer a{color:var(--indigo);text-decoration:none;}\n";
     }

@@ -1,0 +1,23 @@
+# A REAL-AI suite that mixes passing and failing checks, so the report shows
+# genuine real-AI failures together with improvement suggestions.
+# Run against your gateway with -p openai -u <gateway> -m gpt-4.1 -k <key>.
+
+provider: openai
+
+tests:
+  - name: "Greeting is friendly"
+    prompt: "Write a short, friendly one-sentence greeting for a new user."
+    assertions:
+      - type: "regex"
+        value: "(?i)hello|welcome|hi|hey"
+
+  - name: "Answer must be valid JSON"
+    prompt: "Write one friendly sentence about why software testing matters."
+    assertions:
+      - type: "isValidJson"
+
+  - name: "Note must mention the promo code"
+    prompt: "Write a short thank-you note to a customer for their purchase."
+    assertions:
+      - type: "contains"
+        value: "PROMO-2026"

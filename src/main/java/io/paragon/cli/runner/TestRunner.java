@@ -166,6 +166,7 @@ public class TestRunner {
         private String prompt;
         private String output;
         private String error;
+        private String suggestion;
         private final List<AssertionResult> assertionResults;
 
         public TestCaseResult(String name) {
@@ -180,6 +181,8 @@ public class TestRunner {
         public void setOutput(String output) { this.output = output; }
         public String getError() { return error; }
         public void setError(String error) { this.error = error; }
+        public String getSuggestion() { return suggestion; }
+        public void setSuggestion(String suggestion) { this.suggestion = suggestion; }
         public List<AssertionResult> getAssertionResults() { return assertionResults; }
         public void addAssertionResult(AssertionResult result) { this.assertionResults.add(result); }
 
