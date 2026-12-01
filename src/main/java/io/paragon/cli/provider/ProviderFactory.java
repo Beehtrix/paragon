@@ -29,37 +29,62 @@ public class ProviderFactory {
     public static LlmProvider create(String providerType, String apiKey) {
         return create(providerType, apiKey, false);
     }
-    
-    /**
-     * Creates a provider. When {@code apiKey} is null or empty, the key is read from
-     * {@code OPENAI_API_KEY} or {@code ANTHROPIC_API_KEY} for the matching provider.
-     */
+
     public static LlmProvider create(String providerType, String apiKey, boolean enableCache) {
-        return create(providerType, apiKey, enableCache, System::getenv);
+        return create(providerType, apiKey, enableCache, null, null);
+    }
+
+    /**
+     * Creates a provider with optional endpoint and model overrides. When {@code apiKey} is
+     * null or empty, the key is read from {@code OPENAI_API_KEY} or {@code ANTHROPIC_API_KEY}
+     * for the matching provider.
+     *
+     * @param providerType mock, openai or anthropic
+     * @param apiKey       API key (ignored by mock)
+     * @param enableCache  wrap the provider in a response cache
+     * @param baseUrl      optional endpoint override (for OpenAI/Anthropic-compatible gateways)
+     * @param model        optional model name override
+     */
+    public static LlmProvider create(String providerType, String apiKey, boolean enableCache,
+                                     String baseUrl, String model) {
+        return create(providerType, apiKey, enableCache, baseUrl, model, System::getenv);
     }
 
     static LlmProvider create(String providerType, String apiKey, boolean enableCache,
                               Function<String, String> envLookup) {
+        return create(providerType, apiKey, enableCache, null, null, envLookup);
+    }
+
+    static LlmProvider create(String providerType, String apiKey, boolean enableCache,
+                              String baseUrl, String model, Function<String, String> envLookup) {
         LlmProvider provider;
         String resolvedKey = resolveApiKey(providerType, apiKey, envLookup);
-        
+
         switch (providerType.toLowerCase()) {
-            case "openai":
-                provider = new OpenAiProvider(resolvedKey);
+            case "openai": {
+                OpenAiProvider p = new OpenAiProvider(resolvedKey);
+                if (model != null) p.withModel(model);
+                if (baseUrl != null) p.withBaseUrl(baseUrl);
+                provider = p;
                 break;
-            case "anthropic":
-                provider = new AnthropicProvider(resolvedKey);
+            }
+            case "anthropic": {
+                AnthropicProvider p = new AnthropicProvider(resolvedKey);
+                if (model != null) p.withModel(model);
+                if (baseUrl != null) p.withBaseUrl(baseUrl);
+                provider = p;
                 break;
+            }
             case "mock":
             default:
                 provider = new MockProvider();
                 break;
         }
-        
+
         if (enableCache) {
             return new CachedLlmProvider(provider).enable();
         }
-        
+
         return provider;
     }
     

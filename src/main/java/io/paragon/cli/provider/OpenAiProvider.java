@@ -30,12 +30,13 @@ import java.util.concurrent.TimeUnit;
  * can be overridden with {@link #withModel(String)}.
  */
 public class OpenAiProvider implements LlmProvider {
-    private static final String API_URL = "https://api.openai.com/v1/chat/completions";
+    private static final String DEFAULT_API_URL = "https://api.openai.com/v1/chat/completions";
     private final String apiKey;
     private final OkHttpClient httpClient;
     private final ObjectMapper objectMapper;
     private String model = "gpt-4o";
-    
+    private String apiUrl = DEFAULT_API_URL;
+
     public OpenAiProvider(String apiKey) {
         this.apiKey = apiKey;
         this.httpClient = new OkHttpClient.Builder()
@@ -44,12 +45,23 @@ public class OpenAiProvider implements LlmProvider {
             .build();
         this.objectMapper = new ObjectMapper();
     }
-    
+
     public OpenAiProvider withModel(String model) {
         this.model = model;
         return this;
     }
-    
+
+    /**
+     * Overrides the endpoint URL. Useful for OpenAI-compatible gateways and
+     * proxies (e.g. a corporate LLM gateway) instead of the public API.
+     */
+    public OpenAiProvider withBaseUrl(String apiUrl) {
+        if (apiUrl != null && !apiUrl.isEmpty()) {
+            this.apiUrl = apiUrl;
+        }
+        return this;
+    }
+
     @Override
     public String call(String prompt) throws Exception {
         if (apiKey == null || apiKey.isEmpty()) {
@@ -64,7 +76,7 @@ public class OpenAiProvider implements LlmProvider {
         );
         
         Request request = new Request.Builder()
-            .url(API_URL)
+            .url(apiUrl)
             .addHeader("Authorization", "Bearer " + apiKey)
             .addHeader("Content-Type", "application/json")
             .post(RequestBody.create(jsonBody, MediaType.get("application/json")))

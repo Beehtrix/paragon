@@ -1,0 +1,36 @@
+# Test suite designed for a REAL AI provider (OpenAI or Anthropic).
+#
+# Unlike the mock, a real AI phrases answers differently every time, so the
+# rules here check the *shape and content* of the answer (is it JSON? does it
+# contain the required fields? is the date formatted correctly?) rather than an
+# exact word-for-word match.
+#
+# Run it with your own API key (see the README / demo notes):
+#   java -jar target/paragon-cli-0.1.0-jar-with-dependencies.jar \
+#     -f sample-tests/real-ai-tests.yaml -p openai -k "$OPENAI_API_KEY" --html paragon-report-real.html
+
+provider: openai
+
+tests:
+  - name: "Invoice is valid JSON with the required fields"
+    prompt: "Generate an invoice as a JSON object containing the fields id, total and date. Respond with ONLY the raw JSON object — no markdown, no backticks, no extra text."
+    assertions:
+      - type: "isValidJson"
+      - type: "contains"
+        value: "id"
+      - type: "contains"
+        value: "total"
+      - type: "contains"
+        value: "date"
+
+  - name: "Date is in YYYY-MM-DD format"
+    prompt: "Give me today's date in the format YYYY-MM-DD. Respond with only the date and nothing else."
+    assertions:
+      - type: "regex"
+        value: "\\d{4}-\\d{2}-\\d{2}"
+
+  - name: "Greeting mentions hello (case-insensitive)"
+    prompt: "Write a short, friendly one-sentence greeting welcoming a new user."
+    assertions:
+      - type: "regex"
+        value: "(?i)hello|welcome|hi"
