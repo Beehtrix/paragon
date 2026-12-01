@@ -18,6 +18,8 @@ package io.paragon.cli.provider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 
+import java.lang.reflect.Field;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("Provider Factory Tests")
@@ -120,11 +122,27 @@ class ProviderFactoryTest {
     }
 
     @Test
-    @DisplayName("Provider created from env fallback should accept the key")
-    void testCreate_envFallback_createsProvider() {
-        LlmProvider provider = ProviderFactory.create("openai", null, false, name -> "fake-openai-env-key");
+    @DisplayName("Provider created from env fallback should receive the env key")
+    void testCreate_envFallback_providerReceivesEnvKey() throws Exception {
+        LlmProvider openAi = ProviderFactory.create("openai", null, false, name -> "fake-openai-env-key");
+        LlmProvider anthropic = ProviderFactory.create("anthropic", null, false, name -> "fake-anthropic-env-key");
 
-        assertInstanceOf(OpenAiProvider.class, provider);
+        assertEquals("fake-openai-env-key", readApiKey(openAi));
+        assertEquals("fake-anthropic-env-key", readApiKey(anthropic));
+    }
+
+    @Test
+    @DisplayName("Provider created with explicit key should receive that key, not the env key")
+    void testCreate_explicitKey_providerReceivesExplicitKey() throws Exception {
+        LlmProvider provider = ProviderFactory.create("openai", "fake-cli-key", false, name -> "fake-openai-env-key");
+
+        assertEquals("fake-cli-key", readApiKey(provider));
+    }
+
+    private static String readApiKey(LlmProvider provider) throws Exception {
+        Field field = provider.getClass().getDeclaredField("apiKey");
+        field.setAccessible(true);
+        return (String) field.get(provider);
     }
 
     @Test
